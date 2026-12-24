@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: campus-canteen
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # --workers 1 keeps the in-memory orders list shared across all requests
+    startCommand: gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true

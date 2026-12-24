@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart — Campus Canteen</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="container nav-content">
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">CC</span>
+                <span class="brand-text">Campus <span>Canteen</span></span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('home') }}">Menu</a>
+                <a href="{{ url_for('cart_page') }}" class="cart-link active">
+                    Cart
+                    {% if cart_count > 0 %}
+                        <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('orders_page') }}">Orders</a>
+                <a href="{{ url_for('admin_page') }}" class="admin-link">Admin</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container page-content">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="section-header">
+            <div>
+                <h1>Your Cart</h1>
+                <p class="muted">Adjust quantities and enter your details to place your pre-order</p>
+            </div>
+            <a href="{{ url_for('home') }}" class="btn btn-secondary">&larr; Add More Food</a>
+        </div>
+
+        {% if cart_items %}
+            <div class="cart-layout">
+                <!-- Left Column: Cart Items -->
+                <section class="card">
+                    <h2 class="card-title">Selected Items ({{ cart_count }})</h2>
+
+                    <div class="cart-items-list">
+                        {% for item in cart_items %}
+                            <div class="cart-item">
+                                <img
+                                    src="{{ url_for('static', filename='images/' + item.image) }}"
+                                    alt="{{ item.name }}"
+                                    class="cart-thumb"
+                                >
+
+                                <div class="cart-item-info">
+                                    <div class="cart-item-top">
+                                        <h3>{{ item.name }}</h3>
+                                        {% if item.type == 'Veg' %}
+                                            <span class="diet-pill pill-veg">Veg</span>
+                                        {% else %}
+                                            <span class="diet-pill pill-nonveg">Non-Veg</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="muted small">Rs {{ item.price }} each</p>
+                                </div>
+
+                                <!-- Quantity + / - Controls -->
+                                <div class="qty-control">
+                                    <form action="{{ url_for('update_cart', item_id=item.id, action='minus') }}" method="POST">
+                                        <button type="submit" class="qty-btn" aria-label="Decrease quantity">&minus;</button>
+                                    </form>
+                                    <span class="qty-value">{{ item.quantity }}</span>
+                                    <form action="{{ url_for('update_cart', item_id=item.id, action='plus') }}" method="POST">
+                                        <button type="submit" class="qty-btn" aria-label="Increase quantity">+</button>
+                                    </form>
+                                </div>
+
+                                <div class="cart-item-right">
+                                    <span class="item-subtotal">Rs {{ item.subtotal }}</span>
+                                    <form action="{{ url_for('update_cart', item_id=item.id, action='remove') }}" method="POST">
+                                        <button type="submit" class="remove-btn">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <!-- Right Column: Bill Summary + Student Form -->
+                <aside class="cart-sidebar">
+                    <div class="card bill-card">
+                        <h2 class="card-title">Bill Summary</h2>
+
+                        <div class="bill-rows">
+                            {% for item in cart_items %}
+                                <div class="bill-row">
+                                    <span>{{ item.name }} &times; {{ item.quantity }}</span>
+                                    <span>Rs {{ item.subtotal }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="bill-divider"></div>
+
+                        <div class="bill-row bill-total">
+                            <span>Total Bill</span>
+                            <span>Rs {{ total_amount }}</span>
+                        </div>
+                        <p class="muted small bill-note">Calculated automatically in Python on the server. Estimated pickup: 15 minutes.</p>
+                    </div>
+
+                    <div class="card">
+                        <h2 class="card-title">Student Details</h2>
+
+                        <form action="{{ url_for('place_order') }}" method="POST" class="order-form">
+                            <div class="form-group">
+                                <label for="student_name">Student Name</label>
+                                <input
+                                    type="text"
+                                    id="student_name"
+                                    name="student_name"
+                                    placeholder="e.g., Arjun Kumar"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="roll_no">Roll No</label>
+                                <input
+                                    type="text"
+                                    id="roll_no"
+                                    name="roll_no"
+                                    placeholder="e.g., 22CS045"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input
+                                    type="tel"
+                                    id="phone"
+                                    name="phone"
+                                    placeholder="e.g., 9876543210"
+                                    pattern="[0-9+\-\s]{7,15}"
+                                    required
+                                >
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-block btn-lg">
+                                Place Order &bull; Rs {{ total_amount }}
+                            </button>
+                        </form>
+                    </div>
+                </aside>
+            </div>
+        {% else %}
+            <div class="empty-state card">
+                <div class="empty-icon">&#127869;</div>
+                <h2>Your cart is empty</h2>
+                <p class="muted">Looks like you haven't added any tasty items from Campus Canteen yet.</p>
+                <a href="{{ url_for('home') }}" class="btn btn-primary">Browse Menu</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p><strong>Campus Canteen</strong> &bull; Built with HTML, CSS &amp; Python Flask</p>
+        </div>
+    </footer>
+</body>
+</html>

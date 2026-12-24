@@ -1,0 +1,154 @@
+# Campus Canteen — Food Pre-Order Web App
+
+A simple, mobile-friendly canteen food pre-order web app built with **HTML**, **CSS**, and **Python Flask** for a college workshop.
+
+## Project Structure
+
+- `app.py` — Python Flask backend (menu, session cart, total bill calculation, order IDs, admin status updates)
+- `run_with_ngrok.py` — Helper script to start Flask and expose it online using `pyngrok`
+- `requirements.txt` — Python dependencies (`Flask`, `Flask-SQLAlchemy`, `gunicorn`, `pyngrok`)
+- `Procfile` — Process file for production WSGI (`web: gunicorn app:app`)
+- `render.yaml` — Optional Render Blueprint configuration for one-click deployment
+- `.gitignore` — Keeps cache/venv/env files out of GitHub
+- `templates/index.html` — Home page with menu, images, prices, Veg/Non-Veg badges, and Add button
+- `templates/cart.html` — Cart page with `+` / `-` quantity controls, Python bill calculation, and student details form
+- `templates/orders.html` — Order confirmation/tracking (`CANTEEN-101`, `15 minutes`, status tracker), order lookup, and Admin dashboard
+- `static/style.css` — Responsive Orange + White + Dark Blue stylesheet
+- `static/images/` — Local food photos for all menu items
+
+## 1. Run Locally
+
+```powershell
+python app.py
+```
+
+*(For auto-reload while editing locally, set `$env:FLASK_DEBUG="1"` before running `python app.py`.)*
+
+Open in your browser:
+- Menu: `http://127.0.0.1:5000/`
+- Cart: `http://127.0.0.1:5000/cart`
+- Track Orders: `http://127.0.0.1:5000/orders`
+- Admin Dashboard: `http://127.0.0.1:5000/admin`
+
+---
+
+## 2. Expose to the Internet with ngrok (For Live Demo)
+
+Exposing your local Flask app with **ngrok** gives you a temporary public `https://` URL that anyone (for example, students on their phones) can open during a workshop demo.
+
+### One-Time Setup
+1. Create a free account at [https://ngrok.com](https://ngrok.com).
+2. Copy your **Authtoken** from the ngrok dashboard (**Your Authtoken**).
+
+---
+
+### Option A: Using the ngrok CLI (Recommended & Simplest)
+
+1. **Install ngrok** (Windows PowerShell):
+   ```powershell
+   winget install ngrok.ngrok
+   ```
+   *(Or download it from [ngrok.com/download](https://ngrok.com/download).)*
+
+2. **Save your authtoken** (run once):
+   ```powershell
+   ngrok config add-authtoken <YOUR_NGROK_AUTHTOKEN>
+   ```
+
+3. **Start Flask with debug mode OFF** (Terminal 1):
+   ```powershell
+   $env:FLASK_DEBUG="0"
+   python app.py
+   ```
+   *(On macOS/Linux: `FLASK_DEBUG=0 python3 app.py`)*
+
+4. **Start the ngrok tunnel** (Terminal 2):
+   ```powershell
+   ngrok http 5000
+   ```
+
+5. Copy the **Forwarding** URL shown by ngrok (looks like `https://abc123.ngrok-free.app`) and share it!
+   - Menu: `https://abc123.ngrok-free.app/`
+   - Admin: `https://abc123.ngrok-free.app/admin`
+
+---
+
+### Option B: Using Python (`run_with_ngrok.py`)
+
+This option starts both Flask and ngrok from a **single command**.
+
+1. **Install `pyngrok`**:
+   ```powershell
+   pip install pyngrok
+   ```
+
+2. **Configure your authtoken** (pick one):
+   - Save it once:
+     ```powershell
+     ngrok config add-authtoken <YOUR_NGROK_AUTHTOKEN>
+     ```
+   - Or pass it via an environment variable in the same terminal:
+     ```powershell
+     $env:NGROK_AUTHTOKEN="<YOUR_NGROK_AUTHTOKEN>"
+     ```
+
+3. **Run the app with ngrok**:
+   ```powershell
+   python run_with_ngrok.py
+   ```
+
+4. The script prints the public HTTPS links for `/`, `/cart`, `/orders`, and `/admin`.
+5. Press `CTRL+C` when the demo is over to stop Flask and close the tunnel.
+
+---
+
+## 3. Deploy Free on Render (Using GitHub)
+
+### Step 1: Push Your Code to GitHub
+1. Create a new repository on [github.com](https://github.com) (for example, `campus-canteen`). Do **not** initialize it with a README if you already have these files.
+2. In your project folder, run:
+   ```powershell
+   git init
+   git add .
+   git commit -m "Initial Campus Canteen Flask app"
+   git branch -M main
+   git remote add origin https://github.com/<YOUR_USERNAME>/campus-canteen.git
+   git push -u origin main
+   ```
+
+### Step 2: Create a Web Service on Render
+1. Sign up or log in at [render.com](https://render.com) using your **GitHub** account.
+2. Click **New +** &rarr; **Web Service** (or **Blueprint** to auto-load `render.yaml`).
+3. Connect your `campus-canteen` GitHub repository.
+4. Confirm these settings (auto-filled if using `render.yaml`):
+   - **Name:** `campus-canteen`
+   - **Runtime:** `Python 3`
+   - **Branch:** `main`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT`
+     *(Using `--workers 1` ensures the in-memory `orders` list is shared across every request. You can also use `gunicorn app:app` from the `Procfile` if you switch orders to a database with `Flask-SQLAlchemy`.)*
+   - **Instance Type:** **Free**
+5. Under **Environment Variables**, add (auto-generated by `render.yaml`):
+   - `FLASK_DEBUG` = `0`
+   - `SECRET_KEY` = *(click Generate or enter a random secret string)*
+   - `PYTHON_VERSION` = `3.13.7`
+6. Click **Create Web Service**.
+
+### Step 3: Open Your Live App
+Wait 1–2 minutes for the build and deploy logs to finish. Render will give you a live HTTPS URL like:
+- `https://campus-canteen.onrender.com/`
+- `https://campus-canteen.onrender.com/cart`
+- `https://campus-canteen.onrender.com/orders`
+- `https://campus-canteen.onrender.com/admin`
+
+> **Free-tier tips:** Render's free web service spins down after ~15 minutes of inactivity, so the first visit after idle time may take ~30–60 seconds to wake up. Because orders are stored in memory, they reset whenever the service restarts or redeploys.
+
+---
+
+## Important Workshop & Safety Tips
+
+- **Always disable debug mode for public demos:** Never expose `debug=True` to the internet because Werkzeug's debugger can allow remote code execution. Both Option A (`FLASK_DEBUG=0`) and `run_with_ngrok.py` (`debug=False`) already keep debug mode off.
+- **No admin login yet:** `/admin` is intentionally open so it is easy to demo in a workshop. Only share the ngrok URL with trusted classmates during your session, and close the tunnel right after.
+- **Free-tier warning page:** On ngrok's free plan, visitors see a one-time interstitial page with a **"Visit Site"** button before entering the app.
+- **In-memory orders:** Orders are stored in a Python list (`orders = []`) and reset when you restart the server.
+- **Custom port:** To use another port (for example, `5050`), set `$env:PORT="5050"` before running `python run_with_ngrok.py` or `python app.py`.

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        {% if mode == 'admin' %}
+            Admin Orders — Campus Canteen
+        {% elif mode == 'order' %}
+            Order {{ order.id }} — Campus Canteen
+        {% else %}
+            Orders — Campus Canteen
+        {% endif %}
+    </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="container nav-content">
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">CC</span>
+                <span class="brand-text">Campus <span>Canteen</span></span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('home') }}">Menu</a>
+                <a href="{{ url_for('cart_page') }}" class="cart-link">
+                    Cart
+                    {% if cart_count > 0 %}
+                        <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('orders_page') }}" class="{% if mode != 'admin' %}active{% endif %}">Orders</a>
+                <a href="{{ url_for('admin_page') }}" class="admin-link {% if mode == 'admin' %}active{% endif %}">Admin</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container page-content">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- =============================================================== -->
+        <!-- MODE 1: SINGLE ORDER CONFIRMATION & STATUS TRACKING             -->
+        <!-- =============================================================== -->
+        {% if mode == 'order' %}
+            <section class="order-confirmation card">
+                <div class="confirm-header">
+                    <span class="status-badge status-{{ order.status|lower }}">{{ order.status }}</span>
+                    <p class="confirm-label">Order Placed Successfully</p>
+                    <h1 class="order-id-big">{{ order.id }}</h1>
+                    <p class="muted">Placed at {{ order.placed_at }} &bull; Show this Order ID at the pickup counter</p>
+                </div>
+
+                <!-- Estimated Time + Current Status Highlight -->
+                <div class="order-highlights">
+                    <div class="highlight-box">
+                        <span class="highlight-label">Estimated Time</span>
+                        <span class="highlight-value">{{ order.estimated_time }}</span>
+                    </div>
+                    <div class="highlight-box">
+                        <span class="highlight-label">Order Status</span>
+                        <span class="highlight-value status-text-{{ order.status|lower }}">{{ order.status }}</span>
+                    </div>
+                    <div class="highlight-box">
+                        <span class="highlight-label">Total Bill</span>
+                        <span class="highlight-value">Rs {{ order.total }}</span>
+                    </div>
+                </div>
+
+                <!-- 3-Step Visual Progress Tracker -->
+                {% set current_idx = status_flow.index(order.status) %}
+                <div class="progress-tracker">
+                    {% for step in status_flow %}
+                        {% set step_idx = loop.index0 %}
+                        <div class="progress-step {% if step_idx <= current_idx %}step-done{% endif %} {% if step_idx == current_idx %}step-current{% endif %}">
+                            <div class="step-circle">{{ loop.index }}</div>
+                            <span class="step-label">{{ step }}</span>
+                        </div>
+                        {% if not loop.last %}
+                            <div class="progress-line {% if step_idx < current_idx %}line-done{% endif %}"></div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <!-- Order Details Grid -->
+                <div class="order-details-grid">
+                    <div class="detail-panel">
+                        <h3>Student Details</h3>
+                        <p><strong>Name:</strong> {{ order.student_name }}</p>
+                        <p><strong>Roll No:</strong> {{ order.roll_no }}</p>
+                        <p><strong>Phone:</strong> {{ order.phone }}</p>
+                    </div>
+
+                    <div class="detail-panel">
+                        <h3>Items Ordered</h3>
+                        <ul class="order-item-list">
+                            {% for item in order.order_items %}
+                                <li>
+                                    <span>{{ item.name }} &times; {{ item.quantity }}</span>
+                                    <strong>Rs {{ item.subtotal }}</strong>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <div class="bill-divider"></div>
+                        <div class="bill-row bill-total">
+                            <span>Total</span>
+                            <span>Rs {{ order.total }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="confirm-actions">
+                    <a href="{{ url_for('order_detail', order_id=order.id) }}" class="btn btn-secondary">Refresh Status</a>
+                    <a href="{{ url_for('home') }}" class="btn btn-primary">Order More Food</a>
+                </div>
+            </section>
+
+        <!-- =============================================================== -->
+        <!-- MODE 2: STUDENT ORDERS LIST & ORDER ID LOOKUP                   -->
+        <!-- =============================================================== -->
+        {% elif mode == 'list' %}
+            <div class="section-header">
+                <div>
+                    <h1>Track Your Order</h1>
+                    <p class="muted">Enter your Order ID (like CANTEEN-101) to check live status</p>
+                </div>
+            </div>
+
+            <div class="card lookup-card">
+                <form action="{{ url_for('orders_page') }}" method="GET" class="lookup-form">
+                    <input
+                        type="text"
+                        name="order_id"
+                        placeholder="Enter Order ID (e.g., CANTEEN-101)"
+                        required
+                    >
+                    <button type="submit" class="btn btn-primary">Check Status</button>
+                </form>
+            </div>
+
+            <h2 class="sub-heading">Your Recent Orders</h2>
+            {% if my_orders %}
+                <div class="orders-grid">
+                    {% for order in my_orders %}
+                        <a href="{{ url_for('order_detail', order_id=order.id) }}" class="card order-summary-card">
+                            <div class="summary-top">
+                                <h3>{{ order.id }}</h3>
+                                <span class="status-badge status-{{ order.status|lower }}">{{ order.status }}</span>
+                            </div>
+                            <p class="muted small">{{ order.student_name }} ({{ order.roll_no }}) &bull; {{ order.placed_at }}</p>
+                            <p class="summary-items">
+                                {% for item in order.order_items %}
+                                    {{ item.name }} &times; {{ item.quantity }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                            <div class="summary-bottom">
+                                <strong>Rs {{ order.total }}</strong>
+                                <span class="eta-text">Est: {{ order.estimated_time }}</span>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state card">
+                    <div class="empty-icon">&#128203;</div>
+                    <h3>No orders yet</h3>
+                    <p class="muted">Place your first food pre-order from the menu to track it here.</p>
+                    <a href="{{ url_for('home') }}" class="btn btn-primary">Go to Menu</a>
+                </div>
+            {% endif %}
+
+        <!-- =============================================================== -->
+        <!-- MODE 3: ADMIN ORDERS DASHBOARD                                  -->
+        <!-- =============================================================== -->
+        {% elif mode == 'admin' %}
+            <div class="section-header">
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p class="muted">Manage all student orders and update status: Preparing &rarr; Ready &rarr; Delivered</p>
+                </div>
+                <a href="{{ url_for('admin_page') }}" class="btn btn-secondary">Refresh Orders</a>
+            </div>
+
+            <!-- Summary Stat Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Orders</span>
+                    <span class="stat-number">{{ stats.total }}</span>
+                </div>
+                <div class="stat-card stat-preparing">
+                    <span class="stat-label">Preparing</span>
+                    <span class="stat-number">{{ stats.preparing }}</span>
+                </div>
+                <div class="stat-card stat-ready">
+                    <span class="stat-label">Ready</span>
+                    <span class="stat-number">{{ stats.ready }}</span>
+                </div>
+                <div class="stat-card stat-delivered">
+                    <span class="stat-label">Delivered</span>
+                    <span class="stat-number">{{ stats.delivered }}</span>
+                </div>
+            </div>
+
+            {% if all_orders %}
+                <div class="card table-card">
+                    <div class="table-wrap">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Student</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Update Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in all_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('order_detail', order_id=order.id) }}" class="order-link">
+                                                {{ order.id }}
+                                            </a>
+                                            <div class="muted small">{{ order.placed_at }}</div>
+                                        </td>
+                                        <td>
+                                            <strong>{{ order.student_name }}</strong>
+                                            <div class="muted small">{{ order.roll_no }} &bull; {{ order.phone }}</div>
+                                        </td>
+                                        <td>
+                                            <ul class="mini-item-list">
+                                                {% for item in order.order_items %}
+                                                    <li>{{ item.name }} &times; {{ item.quantity }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td><strong>Rs {{ order.total }}</strong></td>
+                                        <td>
+                                            <span class="status-badge status-{{ order.status|lower }}">
+                                                {{ order.status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="admin-actions">
+                                                <!-- Quick Next-Step Button -->
+                                                {% if order.status in next_status %}
+                                                    {% set target_status = next_status[order.status] %}
+                                                    <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="POST">
+                                                        <input type="hidden" name="status" value="{{ target_status }}">
+                                                        <button type="submit" class="btn btn-primary btn-sm">
+                                                            Mark {{ target_status }}
+                                                        </button>
+                                                    </form>
+                                                {% else %}
+                                                    <span class="completed-tag">Completed</span>
+                                                {% endif %}
+
+                                                <!-- Manual Status Selector -->
+                                                <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="POST" class="status-select-form">
+                                                    <select name="status" aria-label="Change order status">
+                                                        {% for st in status_flow %}
+                                                            <option value="{{ st }}" {% if st == order.status %}selected{% endif %}>
+                                                                {{ st }}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                    <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state card">
+                    <div class="empty-icon">&#128230;</div>
+                    <h2>No orders yet</h2>
+                    <p class="muted">When students place pre-orders, they will appear right here for you to manage.</p>
+                    <a href="{{ url_for('home') }}" class="btn btn-primary">View Student Menu</a>
+                </div>
+            {% endif %}
+        {% endif %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p><strong>Campus Canteen</strong> &bull; Built with HTML, CSS &amp; Python Flask</p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Canteen — Food Pre-Order</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="container nav-content">
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">CC</span>
+                <span class="brand-text">Campus <span>Canteen</span></span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('home') }}" class="active">Menu</a>
+                <a href="{{ url_for('cart_page') }}" class="cart-link">
+                    Cart
+                    {% if cart_count > 0 %}
+                        <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('orders_page') }}">Orders</a>
+                <a href="{{ url_for('admin_page') }}" class="admin-link">Admin</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <section class="hero">
+        <div class="container hero-content">
+            <div>
+                <p class="hero-tag">Fast Campus Pre-Order</p>
+                <h1>Campus Canteen</h1>
+                <p class="hero-subtitle">
+                    Skip the break-time queue. Pre-order hot meals, tiffin, and beverages — ready in about <strong>15 minutes</strong>.
+                </p>
+            </div>
+            <div class="hero-actions">
+                <a href="#menu" class="btn btn-primary">Explore Menu</a>
+                <a href="{{ url_for('cart_page') }}" class="btn btn-outline-light">
+                    View Cart ({{ cart_count }})
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <main class="container page-content">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Menu Section -->
+        <section id="menu">
+            <div class="section-header">
+                <div>
+                    <h2>Today's Menu</h2>
+                    <p class="muted">Freshly prepared food at student-friendly prices</p>
+                </div>
+                <span class="item-count">{{ menu|length }} items</span>
+            </div>
+
+            <div class="menu-grid">
+                {% for item in menu %}
+                    {% set qty_in_cart = cart.get(item.id|string, 0) %}
+                    <article class="food-card">
+                        <div class="food-image-wrap">
+                            <img
+                                src="{{ url_for('static', filename='images/' + item.image) }}"
+                                alt="{{ item.name }}"
+                                class="food-image"
+                            >
+                            <!-- Veg / Non-Veg Badge -->
+                            {% if item.type == 'Veg' %}
+                                <span class="diet-badge badge-veg">
+                                    <span class="diet-dot"></span> Veg
+                                </span>
+                            {% else %}
+                                <span class="diet-badge badge-nonveg">
+                                    <span class="diet-dot"></span> Non-Veg
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="food-body">
+                            <div class="food-title-row">
+                                <h3>{{ item.name }}</h3>
+                                <span class="price">Rs {{ item.price }}</span>
+                            </div>
+                            <p class="food-desc">{{ item.description }}</p>
+
+                            <div class="food-footer">
+                                <form action="{{ url_for('add_to_cart', item_id=item.id) }}" method="POST" class="add-form">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        {% if qty_in_cart > 0 %}
+                                            + Add More ({{ qty_in_cart }} in cart)
+                                        {% else %}
+                                            Add to Cart
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Sticky-style bottom shortcut when cart has items -->
+        {% if cart_count > 0 %}
+            <div class="cart-cta-bar">
+                <div>
+                    <strong>{{ cart_count }} item{{ 's' if cart_count != 1 else '' }}</strong> in your cart
+                </div>
+                <a href="{{ url_for('cart_page') }}" class="btn btn-primary">Proceed to Cart &rarr;</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p><strong>Campus Canteen</strong> &bull; Built with HTML, CSS &amp; Python Flask</p>
+        </div>
+    </footer>
+</body>
+</html>
